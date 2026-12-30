@@ -2,3 +2,6 @@ test-output/
 **/bin/
 **/obj/
 __pycache__/
+host-publish/
+.vs/
+*.user

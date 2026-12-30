@@ -1,6 +1,101 @@
-# CosmosOS Installer 0.4.0 — interactive Gen3 prototype
+# CosmosOS Installer 0.6.0 — Windows Forms host and interactive Gen3 installer
 
 Design and development: Dave Gordon, with ChatGPT assistance.
+
+## Install an existing CosmosOS build using the native Windows Forms app
+
+Release 0.6.0 replaces the interactive PowerShell host setup from 0.5.0
+with a **native Windows Forms C# application**. It prepares disks and
+launches QEMU directly using managed C# file and process APIs; it does
+not invoke PowerShell or any other setup script. The tested 0.4.0 guest
+installer engine is unchanged.
+
+### Requirements
+
+- Windows x64 and QEMU with compatible x64 non-Secure-Boot EDK2/OVMF firmware.
+- An existing installer-enabled CosmosOS x64 UEFI ISO. For example, use
+  the DevKernel.iso previously produced by the development runner.
+  An arbitrary ISO without the CosmosOS install command is not supported.
+- A blank or new local raw .raw or .img virtual disk (512–2048 MiB).
+  Physical devices, nonblank images, QCOW2, VHD/VHDX and linked disk
+  files/directories are refused.
+- To build the app from source: Visual Studio with the .NET desktop
+  development workload and .NET 10 SDK. The self-contained published
+  executable does not require a .NET SDK or runtime on the end user's PC.
+
+### Open in Visual Studio
+
+Extract the ZIP into the usual folder:
+`C:\OSDev\Gen3PRs\CosmosOS-Installer`.
+
+1. Open `host/CosmosOS-Installer.sln` in Visual Studio.
+2. Set **Cosmos.Installer.Host** as the startup project.
+3. Open MainForm.cs in the Windows Forms Designer (View Designer).
+4. Build and run with F5. No setup PowerShell script is used.
+
+The form and designer are separate partial C# files. The source is also
+structured as a reusable host core with independent tests.
+
+### Publish an executable
+
+From the extracted installer directory, use Visual Studio Publish or run
+this command once in a developer terminal (not required to launch a
+published installer):
+
+```powershell
+dotnet publish .\host\Cosmos.Installer.Host\Cosmos.Installer.Host.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o .\host-publish
+```
+
+Double-click `host-publish/CosmosOS.Installer.exe` to start the GUI.
+The published executable is not contained in this source archive;
+the Windows SDK and publish operation must run on a supported machine.
+
+### Installation workflow
+
+1. Browse to the actual CosmosOS installer-enabled ISO.
+2. Choose **Use an existing blank image** or **Create a new image**.
+   Browse for the existing raw image (capacity detected automatically),
+   or select a new filename and size in MiB.
+3. Check the QEMU executable and UEFI code/variables paths; defaults
+   match the tested Windows QEMU installation and can be edited.
+4. Click **Start installation**, review the exact source and destination,
+   and confirm. The default confirmation button is No.
+5. The app scans the full existing image under exclusive file access
+   before any writes; nonzero data, including previous markers, is refused.
+   New files are opened with CreateNew. The target is then explicitly
+   zero-filled, flushed and marked with a fresh authorization token.
+   No Windows disk partitioning or filesystem formatting is performed.
+6. QEMU starts with the selected ISO, the selected raw disk and the separate
+   authorization image. Type `install` manually in the guest, follow its
+   wizard, then close QEMU after INSTALL PASS.
+7. The app checks the exact authorization/completion markers, protective
+   MBR, both GPT header/entry-array CRCs, mirrored arrays and partition
+   bounds before launching the second QEMU session from the same disk,
+   without ISO or authorization media.
+8. Close QEMU after verifying the installed CosmosOS shell.
+
+Host progress is measured during blank checking and initialization;
+the bar indicates waiting while QEMU runs, not guest installation
+percentage. The app remains responsive, prevents accidental closing
+while working, and preserves partial or cancelled disks and logs.
+The **Open logs** button opens the unique run directory under
+`%LOCALAPPDATA%\CosmosOS\Installer\Runs`. Never modify or attach the
+selected disk concurrently in another application. A valid receipt/GPT
+is a boot gate, not proof that firmware actually booted or a full
+filesystem audit.
+
+### Host regression tests
+
+Run the package-free C# test project independently of Windows Forms:
+
+```powershell
+dotnet run --project .\host\Cosmos.Installer.Host.Tests\Cosmos.Installer.Host.Tests.csproj
+```
+
+The tests create only temporary disposable images (about 770 MiB peak),
+exercise both disk preparation paths, reject nonblank/previously marked
+images and overwrite attempts, check CRC/receipt verification for single and split layouts and verify
+the two QEMU argument lists. They do not launch QEMU.
 
 ## What is implemented
 
@@ -67,15 +162,15 @@ is claimed. The lock serializes installer invocations, not unrelated
 kernel storage access. Do not use other shells, disk commands, hotplug or
 network services during installation.
 
-## One-command host workflow (recommended)
+## Development build-and-test workflow (separate from normal host setup)
 
-Download the release ZIP and the separate Run-CosmosOS-Installer-0-4-0.ps1 into
-the same Downloads directory, or extract the ZIP once into the usual
-installer directory and run the included script. In PowerShell:
+Extract the release ZIP into the usual installer directory. This optional
+script is for developers building and testing the guest OS, not normal
+installation from the WinForms app. In PowerShell:
 
 ```powershell
-cd "$env:USERPROFILE\Documents\Downloads"
-.\Run-CosmosOS-Installer-0-4-0.ps1
+cd C:\OSDev\Gen3PRs\CosmosOS-Installer
+.\Run-CosmosOS-Installer.ps1
 ```
 
 The script uses the existing C:\OSDev\Gen3PRs\CosmosOS-Installer directory
@@ -107,7 +202,7 @@ OS reached its shell: verify the second boot visually.
 Always extract into the same folder, preserving earlier test images.
 
 ```powershell
-Expand-Archive "$env:USERPROFILE\Documents\Downloads\CosmosOS-Installer-0-4-0.zip" -DestinationPath C:\OSDev\Gen3PRs\CosmosOS-Installer -Force
+Expand-Archive "$env:USERPROFILE\Documents\Downloads\CosmosOS-Installer-0-6-0.zip" -DestinationPath C:\OSDev\Gen3PRs\CosmosOS-Installer -Force
 cd C:\OSDev\Gen3PRs\CosmosOS-Installer
 .\tools\Apply-DevKernel.ps1 -CosmosRoot C:\OSDev\Gen3PRs\InstallerDevKernel
 dotnet run --project .\tests\Installer.Tests.csproj -p:CosmosRoot=C:\OSDev\Gen3PRs\InstallerDevKernel
@@ -132,7 +227,7 @@ are explicit, to avoid date-based version-number errors.
 
 ```powershell
 cd C:\OSDev\Gen3PRs\CosmosOS-Installer
-$out = Join-Path (Get-Location) "test-output-0-4-0"
+$out = Join-Path (Get-Location) "test-output-0-6-0"
 .\tools\New-TestDisk.ps1 -SizeMiB 1024 -OutputDirectory $out
 $code = 'C:\Program Files\qemu\share\edk2-x86_64-code.fd'
 $vars = 'C:\Program Files\qemu\share\edk2-i386-vars.fd'
@@ -184,7 +279,7 @@ Python functions and PowerShell scripts have documentation as well.
 0.1.2 was verified on Dave's Windows x64 QEMU environment, including
 self-installation and independent disk boot. 0.2.0 added variable sizes,
 read-only preflight and progress; its Python validator tests passed.
-0.4.0 has 124 expected C# test assertions covering the previous suite plus
+The unchanged 0.4.0 guest engine has 124 expected C# test assertions covering the previous suite plus
 partition plans, mirrored entries, no-write refusals, confirmation,
 settings, independent authorization completion receipt, split boundaries and V2 regional preferences. Eighteen Python synthetic-image tests
 pass, including split FAT32 layout, settings, missing settings and corrupt
@@ -214,8 +309,8 @@ attempt and retain the failed image and serial log.
 Run the same runner twice (four QEMU sessions total), in separate fresh run directories:
 
 ```powershell
-.\Run-CosmosOS-Installer-0-4-0.ps1 -ExpectedLayout Single
-.\Run-CosmosOS-Installer-0-4-0.ps1 -ExpectedLayout Split
+.\Run-CosmosOS-Installer.ps1 -ExpectedLayout Single
+.\Run-CosmosOS-Installer.ps1 -ExpectedLayout Split
 ```
 
 Select layout 1 for the first run and layout 2 for the second. In split
@@ -227,3 +322,23 @@ and the data FAT32 geometry. Select UK keyboard, English (UK), Europe/London,
 and a name such as Zeb. Check that the installed boot reports the saved
 preferences and restores the shell name and keyboard. The installer remains
 manual, and each runner starts QEMU exactly twice on a successful install.
+
+### 0.6.0 implementation and verification notes
+
+- host/CosmosOS-Installer.sln: Visual Studio solution.
+- host/Cosmos.Installer.Host: Windows Forms executable, including
+  designer-editable MainForm.cs and MainForm.Designer.cs.
+- host/Cosmos.Installer.Host.Core: C# disk preparation, authorization,
+  process orchestration and GPT completion verification.
+- host/Cosmos.Installer.Host.Tests: package-free C# host regressions.
+- Run-CosmosOS-Installer.ps1 and the tools/ PowerShell scripts remain
+  exclusively for the existing development build-and-test workflow.
+  The old interactive Setup-CosmosOS-Installer.ps1 is no longer part
+  of this release and is not used by the application.
+
+All authored C# methods and procedures have XML documentation.
+The tested guest source and project files remain byte-for-byte unchanged
+from 0.4.0. The Python image inspector's 18 tests passed; compilation
+of the new Windows Forms solution, its C# host tests and QEMU runtime
+verification remain to be performed on Windows. No compiled executable
+is included in the source release.

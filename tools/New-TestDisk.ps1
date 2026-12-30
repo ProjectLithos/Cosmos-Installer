@@ -25,31 +25,5 @@ $tokenPath = Join-Path $folder 'installer-token.txt'
 if ((Test-Path -LiteralPath $disk) -or (Test-Path -LiteralPath $tokenPath)) {
     throw 'Test image/token already exists. Use a new output directory; existing data will not be overwritten.'
 }
-$token = [Guid]::NewGuid().ToString('N')
-$f = [IO.File]::Open($disk,[IO.FileMode]::CreateNew,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
-try {
-    $total = [long]$SizeMiB * 1MB
-    $zeros = New-Object byte[] (4MB)
-    $written = [long]0
-    Write-Host "Initializing $SizeMiB MiB raw disk on the host..."
-    while ($written -lt $total) {
-        $count = [int][Math]::Min([long]$zeros.Length, ($total - $written))
-        $f.Write($zeros, 0, $count)
-        $written += $count
-        if (($written % 64MB) -eq 0 -or $written -eq $total) {
-            Write-Progress -Activity 'Initializing disposable raw disk' -Status "$($written / 1MB) / $SizeMiB MiB" -PercentComplete ([int](100 * $written / $total))
-        }
-    }
-    $f.Position = 128 * 512
-    $bytes = [Text.Encoding]::ASCII.GetBytes("COSMOS-INSTALL-V1:$token")
-    $f.Write($bytes,0,$bytes.Length)
-    $f.Flush($true)
-} finally {
-    $f.Dispose()
-    Write-Progress -Activity 'Initializing disposable raw disk' -Completed
-}
-[IO.File]::WriteAllText($tokenPath,$token,[Text.UTF8Encoding]::new($false))
-Write-Host "PASS: Created disposable virtual disk: $disk" -ForegroundColor Green
-Write-Host "Token: $token"
+& (Join-Path $PSScriptRoot 'Initialize-InstallerDisk.ps1') -DiskPath $disk -OutputDirectory $folder -SizeMiB $SizeMiB
 Write-Host "Run the QEMU installer launcher, then type install at the shell. Authorization is automatic."
-Write-Host "Replace sata0 with the actual $SizeMiB MiB test disk name shown by diskinfo."

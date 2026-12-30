@@ -15,7 +15,9 @@ Path to the installer-enabled DevKernel ISO, required in Install mode only.
 .PARAMETER Qemu
 QEMU executable name or absolute path.
 .PARAMETER OutputDirectory
-Directory containing the prepared test image and token, and receiving logs.
+Directory containing the token and receiving logs.
+.PARAMETER DiskPath
+Optional explicitly selected raw image. Defaults to installer-test.raw in OutputDirectory.
 #>
 [CmdletBinding()]
 param(
@@ -24,11 +26,16 @@ param(
     [Parameter(Mandatory=$true)][string]$OvmfVars,
     [string]$Iso,
     [string]$Qemu = 'qemu-system-x86_64',
-    [string]$OutputDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) 'test-output')
+    [string]$OutputDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) 'test-output'),
+    [string]$DiskPath
 )
 $ErrorActionPreference = 'Stop'
 $folder = (Resolve-Path -LiteralPath $OutputDirectory).Path
-$disk = Join-Path $folder 'installer-test.raw'
+if (!$DiskPath) { $DiskPath = Join-Path $folder 'installer-test.raw' }
+$diskItem = Get-Item -LiteralPath $DiskPath
+if ($diskItem -isnot [IO.FileInfo] -or ($diskItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+    $diskItem.Extension -notin @('.raw','.img')) { throw 'Target must be a regular raw image file.' }
+$disk = $diskItem.FullName
 $tokenFile = Join-Path $folder 'installer-token.txt'
 if (!(Test-Path -LiteralPath $disk -PathType Leaf) -or !(Test-Path -LiteralPath $tokenFile -PathType Leaf)) {
     throw 'Run New-TestDisk.ps1 first. A regular marked image and token are required.'

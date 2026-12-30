@@ -1,0 +1,30 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cosmos.Installer.Host", "Cosmos.Installer.Host\Cosmos.Installer.Host.csproj", "{C567E67D-1CC5-547B-8DDE-C014866464EF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cosmos.Installer.Host.Core", "Cosmos.Installer.Host.Core\Cosmos.Installer.Host.Core.csproj", "{64DE590C-3FFB-5B2C-A5B4-B298E69192DD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cosmos.Installer.Host.Tests", "Cosmos.Installer.Host.Tests\Cosmos.Installer.Host.Tests.csproj", "{BAACF4AD-71F4-5335-87AE-A3254A831A1E}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C567E67D-1CC5-547B-8DDE-C014866464EF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C567E67D-1CC5-547B-8DDE-C014866464EF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C567E67D-1CC5-547B-8DDE-C014866464EF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C567E67D-1CC5-547B-8DDE-C014866464EF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{64DE590C-3FFB-5B2C-A5B4-B298E69192DD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{64DE590C-3FFB-5B2C-A5B4-B298E69192DD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{64DE590C-3FFB-5B2C-A5B4-B298E69192DD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{64DE590C-3FFB-5B2C-A5B4-B298E69192DD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BAACF4AD-71F4-5335-87AE-A3254A831A1E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BAACF4AD-71F4-5335-87AE-A3254A831A1E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BAACF4AD-71F4-5335-87AE-A3254A831A1E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BAACF4AD-71F4-5335-87AE-A3254A831A1E}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
