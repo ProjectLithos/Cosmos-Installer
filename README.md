@@ -1,6 +1,6 @@
 # CosmosOS Installer 0.6.0 — Windows Forms host and interactive Gen3 installer
 
-Design and development: Dave Gordon, with ChatGPT assistance.
+Design and development: Dave Gordon.
 
 ## Install an existing CosmosOS build using the native Windows Forms app
 
@@ -140,10 +140,11 @@ not implemented. Saved regional preferences are explicitly informational, not ap
 
 Use **only a disposable QEMU VM**. This prototype is not intended for physical
 storage. It needs a 512–2048 MiB whole-MiB SATA image (512-byte sectors)
-created by New-TestDisk.ps1. The target's original marker at LBA 128 must
+prepared by the Windows Forms app (or New-TestDisk.ps1 for development).
+The target's original marker at LBA 128 must
 match a separate authorization record created from the host-side token file.
 
-Run-Qemu.ps1 automatically supplies a temporary 1 MiB raw authorization
+The Windows Forms host and Run-Qemu.ps1 both supply a temporary 1 MiB raw authorization
 image on a separate SATA port in install mode, using QEMU snapshot mode
 to protect the host authorization file from guest writes. This is not a
 security boundary against a malicious guest; it is an independent
@@ -284,9 +285,11 @@ partition plans, mirrored entries, no-write refusals, confirmation,
 settings, independent authorization completion receipt, split boundaries and V2 regional preferences. Eighteen Python synthetic-image tests
 pass, including split FAT32 layout, settings, missing settings and corrupt
 data boot sector and missing/corrupt completion receipts. These tests exercise the host inspector, not the C#
-installer. 0.3.2 was reported working by Dave. The updated C# build, PowerShell scripts,
-new preferences, two-partition installation and settings-restored boot require Windows/QEMU
-verification; the delivery environment has no .NET SDK, PowerShell or QEMU.
+installer. Dave reported 0.3.2 and 0.4.0 working on Windows/QEMU.
+On 30 December 2026, Dave also reported the native 0.6.0 Windows Forms
+host application working on his Windows environment. The exact individual
+installation choices and C# test output were not supplied with that report.
+The delivery environment has no .NET SDK, PowerShell or QEMU.
 The current Gen3 shell, keyboard, storage and boot APIs were inspected from
 the upstream gen3 branch, but the user's exact local revision is not mounted.
 
@@ -338,7 +341,9 @@ manual, and each runner starts QEMU exactly twice on a successful install.
 
 All authored C# methods and procedures have XML documentation.
 The tested guest source and project files remain byte-for-byte unchanged
-from 0.4.0. The Python image inspector's 18 tests passed; compilation
-of the new Windows Forms solution, its C# host tests and QEMU runtime
-verification remain to be performed on Windows. No compiled executable
-is included in the source release.
+from 0.4.0. Dave confirmed the 0.6.0 Windows Forms application worked
+on 30 December 2026. The Python image inspector's 18 tests passed.
+The package-free C# host test suite contains 20 expected assertions; its
+individual results have not been reported. This is a user-confirmed
+working host application, not a claim of exhaustive QEMU test coverage.
+No compiled executable is included in the source release.

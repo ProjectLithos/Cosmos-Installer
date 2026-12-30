@@ -5,3 +5,4 @@ __pycache__/
 host-publish/
 .vs/
 *.user
+/test-output-*/
