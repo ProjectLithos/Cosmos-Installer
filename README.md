@@ -1,6 +1,6 @@
 # CosmosOS Installer 0.4.0 — interactive Gen3 prototype
 
-Design and development: Dave Gordon, with ChatGPT assistance.
+Design and development: Dave Gordon.
 
 ## What is implemented
 
